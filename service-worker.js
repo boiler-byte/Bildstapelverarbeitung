@@ -4,7 +4,7 @@
 // Getrennte Caches je Installationspfad; nur unsere alten Cache-Versionen loeschen.
 const SCOPE = self.registration.scope;
 const CACHE_PREFIX = 'bildstapel-shell-' + new URL(SCOPE).pathname.replace(/[^a-zA-Z0-9]/g, '_') + '-';
-const CACHE_NAME = CACHE_PREFIX + 'v4';
+const CACHE_NAME = CACHE_PREFIX + 'v5';
 const ASSET_PATHS = [
   "./",
   "index.html",
@@ -16,6 +16,7 @@ const ASSET_PATHS = [
   "js/core/state.js",
   "js/core/utils.js",
   "js/core/webp-animation.js",
+  "js/core/webp-demux.js",
   "js/core/webp-mux.js",
   "js/core/worker-client.js",
   "js/editor/core.js",

@@ -6,6 +6,7 @@ Resize), Zoom, Raster-Zerlegung, Kopieren, Einfügen, ZIP-/SVG-Export und Export
 Version 2 ergänzt die Topbar-Menüs, die Galeriesortierung und Browser-Zurück für Overlays.
 Version 3 ergänzt den Export animierter WebP-Dateien mit Vorschau und Lossless-Option.
 Version 4 trennt Karten-DnD vom Dateiimport und ergänzt eine installierbare Offline-PWA.
+Version 5 entpackt animierte WebP-Dateien beim Import in Einzelbilder.
 
 ## Start
 
@@ -29,6 +30,7 @@ js/core/state.js            Globaler Namensraum und Anwendungszustand
 js/core/utils.js            Hilfsfunktionen und Toasts
 js/core/worker-client.js    Kommunikation mit Web-Worker
 js/core/image.js            Bitmap- und Thumbnail-Funktionen
+js/core/webp-demux.js       Animierte WebP-Dateien in Galerie-Einzelbilder zerlegen
 js/ui/gallery.js            Galerie und Bildaktionen
 js/editor/core.js           Editor-Sitzung und Speichern
 js/editor/preview.js        Vorschau und Zoom
@@ -152,3 +154,20 @@ damit alle statischen Dateien erneuert werden.
 
 Delta v4 über eine **bereits mit Delta v2 und v3 aktualisierte** modulare Basis
 entpacken und vorhandene Dateien überschreiben. Details in `DELTA-V4.md`.
+
+## Delta v5 – animiertes WebP als Bildbehälter importieren
+
+- Animierte `.webp`-Dateien werden **beim Import** in einzelne statische PNG-Frames
+  zerlegt. Die originale animierte Datei gelangt **nicht** in die Galerie.
+- Die Frames erhalten Namen wie `dateiname-frame-001`, `dateiname-frame-002` usw.
+  und werden bei manueller Sortierung in der Reihenfolge der Animation eingefügt.
+- Teilbilder mit Offset, Alphablending und Dispose-to-Background werden auf die
+  volle Animationsfläche zusammengesetzt, damit die Einzelbilder wie die
+  dargestellten Animationsframes aussehen. Transparenz bleibt erhalten.
+- Statische WebP-Dateien und alle übrigen Bildformate werden unverändert importiert.
+- Dateiauswahl, Drag & Drop und Zwischenablage verwenden denselben Importpfad.
+- Alles arbeitet lokal im Browser und nach PWA-Cache-Update auch offline.
+- Der Original-WebP-Container wird nur zum Entpacken eingelesen und nicht gespeichert.
+  Der Import kann bei sehr großen Animationen entsprechend viel Speicher belegen.
+
+Ein Delta-v5-ZIP ueber die Installation mit **v1 bis v4** entpacken.

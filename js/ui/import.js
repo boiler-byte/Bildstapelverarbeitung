@@ -6,26 +6,65 @@
   const { makeThumb, bitmapToBlob } = App.bitmap;
   const renderGallery = () => App.gallery.renderGallery();
 
+  async function prepareImageBlob(blob, name) {
+    let bitmap;
+    let thumbBitmap;
+    try {
+      bitmap = await createImageBitmap(blob);
+      thumbBitmap = await makeThumb(bitmap, 256);
+      const thumbBlob = await bitmapToBlob(thumbBitmap, 'image/webp', 0.8);
+      const image = {
+        id: uuid(),
+        name,
+        sourceBlob: blob,
+        sourceBitmap: bitmap,
+        committedOps: [],
+        draftOps: null,
+        thumbnailURL: URL.createObjectURL(thumbBlob),
+      };
+      // Das Bitmap gehoert ab hier dem vorbereiteten Galerieeintrag.
+      bitmap = null;
+      return image;
+    } finally {
+      thumbBitmap?.close?.();
+      bitmap?.close?.();
+    }
+  }
+
   async function addFiles(fileList) {
-    const files = Array.from(fileList).filter(f => f.type.startsWith('image/'));
+    const files = Array.from(fileList).filter(f =>
+      f.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(f.name || '')
+    );
     for (const file of files) {
       try {
-        const bitmap = await createImageBitmap(file);
-        const thumbBitmap = await makeThumb(bitmap, 256);
-        const thumbBlob = await bitmapToBlob(thumbBitmap, 'image/webp', 0.8);
-        thumbBitmap.close?.();
-        const img = {
-          id: uuid(),
-          name: stripExt(file.name),
-          sourceBlob: file,
-          sourceBitmap: bitmap,
-          committedOps: [],
-          draftOps: null,
-          thumbnailURL: URL.createObjectURL(thumbBlob),
-        };
-        images.push(img);
+        const isWebp = file.type === 'image/webp' || /\.webp$/i.test(file.name || '');
+        const frames = isWebp ? await App.webpDemux.extractAnimatedFrames(file) : null;
+        if (frames !== null) {
+          // Die animierte Originaldatei wird bewusst nicht uebernommen.
+          const baseName = stripExt(file.name || 'Animation');
+          const digits = Math.max(3, String(frames.length).length);
+          // Entweder alle Frames dieses WebP uebernehmen oder gar keinen.
+          const prepared = [];
+          try {
+            for (let i = 0; i < frames.length; i++) {
+              const frameName = `${baseName}-frame-${String(i + 1).padStart(digits, '0')}`;
+              prepared.push(await prepareImageBlob(frames[i], frameName));
+            }
+          } catch (error) {
+            for (const img of prepared) {
+              img.sourceBitmap.close?.();
+              URL.revokeObjectURL(img.thumbnailURL);
+            }
+            throw error;
+          }
+          for (const img of prepared) images.push(img);
+          showToast(`${file.name || 'Animiertes WebP'}: ${frames.length} Einzelbilder importiert`);
+        } else {
+          images.push(await prepareImageBlob(file, stripExt(file.name || 'Bild')));
+        }
       } catch (err) {
         console.error('Fehler beim Laden', file.name, err);
+        showToast(`Import fehlgeschlagen: ${file.name || 'Bild'} (${err.message})`);
       }
     }
     renderGallery();
